@@ -16,3 +16,25 @@ print("마지막 기록:", df["시각"].max())
 start, end = pd.Timestamp("2026-11-05"), pd.Timestamp("2026-11-06")
 day = df[(df["시각"] >= start) & (df["시각"] < end)]     
 print("11월 5일:", len(day), "건")
+
+print("--------------------------------")
+
+data_null=(df['시각'].isna()).count()
+data_notnull=(df['시각'].notna()).count()
+
+print(data_null)
+print(data_notnull)
+total_data=df['시각'].count()
+print(total_data)
+
+#print(df['시각'].isna()) #null 이니
+print(df['시각'].notna()) #null이 아니니
+print(df['시각'].isna().sum())
+print(df['시각'].notna().sum())
+
+data=df[df['시각'].notna()]
+print(data.head(2))
+
+data2=df[df['시각'].isnull()]
+print(data2)
+
