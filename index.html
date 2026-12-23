@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작업장 사진 확인</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #111827;
+    --muted: #5b6472;
+    --line: #d9dde3;
+    --blue: #1d5fd1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-size: 18px; line-height: 1.55;
+  }
+  .page { max-width: 1280px; margin: 0 auto; padding: 32px 28px 48px; display: flex; flex-direction: column; gap: 28px; }
+  h1 { margin: 0; font-size: 32px; line-height: 1.25; letter-spacing: -0.01em; }
+  .layout { display: grid; grid-template-columns: 1fr; gap: 28px; }
+  @media (min-width: 900px) { .layout { grid-template-columns: 360px 1fr; } }
+
+  .panel { border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 28px; align-self: start; }
+  .field { display: flex; flex-direction: column; gap: 10px; }
+  .label { font-size: 20px; font-weight: 700; }
+
+  .drop {
+    position: relative; border: 2px dashed var(--line); border-radius: 10px;
+    padding: 24px 16px; text-align: center; cursor: pointer; color: var(--muted);
+    display: flex; flex-direction: column; gap: 6px; align-items: center;
+  }
+  .drop:hover, .drop.over, .drop:focus-within { border-color: var(--blue); color: var(--ink); }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop strong { color: var(--blue); font-size: 19px; }
+  .filename { font-size: 16px; color: var(--ink); word-break: break-all; }
+
+  .slider-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .value { font-size: 22px; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--blue); height: 28px; }
+  .scale { display: flex; justify-content: space-between; font-size: 15px; color: var(--muted); }
+
+  select {
+    font: inherit; font-size: 19px; padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); color: var(--ink);
+  }
+  select:focus-visible, button:focus-visible, .drop:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  button.primary {
+    font: inherit; font-size: 21px; font-weight: 700; padding: 16px; border: 0; border-radius: 10px;
+    background: var(--blue); color: var(--bg); cursor: pointer;
+  }
+  button.primary:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
+  .hint { margin: -16px 0 0; font-size: 16px; color: var(--muted); }
+
+  .result { border: 1px solid var(--line); border-radius: 12px; padding: 24px; min-height: 560px; display: flex; flex-direction: column; gap: 20px; }
+  .empty { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 26px; font-weight: 600; color: var(--muted); }
+  .figures { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 1100px) { .figures { grid-template-columns: 1fr 240px; align-items: start; } }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  figcaption { font-size: 18px; font-weight: 700; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #f3f4f6; }
+  .main-canvas { max-height: 520px; object-fit: contain; }
+  .notes { margin: 0; padding: 18px 20px; border-top: 1px solid var(--line); list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 20px; }
+  .notes b { color: var(--blue); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>작업장 사진 확인</h1>
+  <div class="layout">
+    <section class="panel" aria-label="사진 설정">
+      <div class="field">
+        <span class="label" id="upload-label">사진 올리기</span>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*" aria-labelledby="upload-label">
+          <strong>사진 선택</strong>
+          <span>또는 여기로 끌어다 놓기</span>
+          <span class="filename" id="filename"></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <div class="slider-head">
+          <label class="label" for="brightness">밝기</label>
+          <output class="value" id="brightness-value" for="brightness">0</output>
+        </div>
+        <input type="range" id="brightness" min="-100" max="100" step="1" value="0">
+        <div class="scale" aria-hidden="true"><span>-100</span><span>0</span><span>100</span></div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="zone">구역 선택</label>
+        <select id="zone">
+          <option value="danger">위험구역</option>
+          <option value="aisle">통로</option>
+        </select>
+      </div>
+
+      <button class="primary" id="analyze" type="button" disabled>분석하기</button>
+      <p class="hint" id="hint">사진을 올리면 누를 수 있습니다.</p>
+    </section>
+
+    <section class="result" aria-label="결과" aria-live="polite">
+      <div class="empty" id="empty">사진을 먼저 올려 주세요</div>
+      <div id="output" hidden>
+        <div class="figures">
+          <figure>
+            <figcaption>결과 사진</figcaption>
+            <canvas id="main" class="main-canvas" role="img" aria-label="밝기를 바꾸고 선택 구역을 표시한 결과 사진"></canvas>
+          </figure>
+          <figure>
+            <figcaption>구역 사진</figcaption>
+            <canvas id="crop" role="img" aria-label="선택한 구역만 자른 사진"></canvas>
+          </figure>
+        </div>
+        <ul class="notes" id="notes"></ul>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fileInput = $('file'), drop = $('drop'), slider = $('brightness'), sliderValue = $('brightness-value');
+  const zoneSelect = $('zone'), analyzeBtn = $('analyze'), hint = $('hint');
+  const empty = $('empty'), output = $('output'), mainCanvas = $('main'), cropCanvas = $('crop'), notes = $('notes');
+
+  const ZONES = {
+    danger: { name: '위험구역', x: 0.5, y: 0.4, w: 0.4, h: 0.5 },
+    aisle:  { name: '통로',     x: 0.35, y: 0.05, w: 0.3, h: 0.9 }
+  };
+  let image = null;
+
+  const formatValue = (v) => (v > 0 ? '+' + v : String(v));
+  slider.addEventListener('input', () => {
+    sliderValue.textContent = formatValue(Number(slider.value));
+    if (!output.hidden) render();
+  });
+  zoneSelect.addEventListener('change', () => { if (!output.hidden) render(); });
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        image = img;
+        $('filename').textContent = file.name;
+        analyzeBtn.disabled = false;
+        hint.hidden = true;
+        output.hidden = true;
+        empty.hidden = false;
+        empty.textContent = '\u2018분석하기\u2019를 눌러 주세요';
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+
+  analyzeBtn.addEventListener('click', () => {
+    if (!image) return;
+    empty.hidden = true;
+    output.hidden = false;
+    render();
+  });
+
+  function render() {
+    const value = Number(slider.value);
+    const filter = `brightness(${1 + value / 100})`;
+    const zone = ZONES[zoneSelect.value];
+    const w = image.naturalWidth, h = image.naturalHeight;
+
+    mainCanvas.width = w; mainCanvas.height = h;
+    const m = mainCanvas.getContext('2d');
+    m.filter = filter;
+    m.drawImage(image, 0, 0);
+    m.filter = 'none';
+    const zx = zone.x * w, zy = zone.y * h, zw = zone.w * w, zh = zone.h * h;
+    m.lineWidth = Math.max(4, w / 160);
+    m.strokeStyle = '#1d5fd1';
+    m.strokeRect(zx, zy, zw, zh);
+
+    cropCanvas.width = zw; cropCanvas.height = zh;
+    const c = cropCanvas.getContext('2d');
+    c.filter = filter;
+    c.drawImage(image, zx, zy, zw, zh, 0, 0, zw, zh);
+
+    notes.innerHTML = '';
+    [
+      ['선택 구역', zone.name + '을(를) 파란 테두리로 표시했습니다.'],
+      ['밝기', formatValue(value) + '만큼 조정한 사진입니다.'],
+      ['안내', '실제 분석 기능은 아직 연결되지 않았습니다.']
+    ].forEach(([k, v]) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = k + ': ';
+      li.append(b, v);
+      notes.appendChild(li);
+    });
+  }
+</script>
+</body>
+</html>

@@ -56,6 +56,27 @@ df=pd.DataFrame({
    ,'age':[10,20, 10 ,20, 10]
    ,'addr':['서울','서울','광양','포항','경기']
 })
+# 주소별 나이의 평균
+df.groupby(by=['addr'])['age'].mean()
+
+# 주소별 나이의 합계
+df.groupby(by=['addr'])[['age','kor','eng']].sum()
+# 최소값 : min, 최대값 : max  자료갯수 : count, 합계: sum, 평균: mean
+# 중간값 : median
+
+# 부서별, 주소별 나이의 평균
+df.groupby(by=['dept','addr'])['age'].mean()
+
+
+#주소별 나이의 평균, 합계, 최대값, 최소값, 갯수 
+# df.gropuby(by='addr')['age'].mean()
+# df.gropuby(by='addr')['age'].sum()
+# df.gropuby(by='addr')['age'].max()
+# df.gropuby(by='addr')['age'].min()
+result=df.groupby(by='addr')['age'].agg(['mean','sum','max','min'])
+print(result)
+
+# 평균: 나이, 급여는 합계로 급여 최대값   급여 최소값
 
 # print(df)
 
@@ -72,3 +93,9 @@ sort_result=result.sort_values(ascending=True)
 print(sort_result)
 
 print("========================================")
+
+# data= df.groupby(by='dept').size()
+# print(data)
+
+data=df.groupby(by='dept')[['name','age','addr']].count()
+print(data)
