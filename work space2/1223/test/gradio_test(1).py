@@ -10,12 +10,22 @@
 # interface.launch()
 
 
+# import gradio as gr
+# def square_number(number):
+#     return number**2
+
+# interface= gr.Interface(fn=square_number, 
+#     inputs=gr.Slider(minimum=0, maximum=100, step=1, label='숫자선택')
+#     , outputs=gr.Number(label='제곱결과'))
+    
+# interface.launch()
+
+print("================================")
+# 흥수코드
 import gradio as gr
 def square_number(number):
     return number**2
-
 interface= gr.Interface(fn=square_number, 
     inputs=gr.Slider(minimum=0, maximum=100, step=1, label='숫자선택')
     , outputs=gr.Number(label='제곱결과'))
-    
 interface.launch()
