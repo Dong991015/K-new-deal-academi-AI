@@ -75,3 +75,46 @@ with gr.Blocks(title="이벤트 검색") as demo:            # 날짜·구역·�
     button.click(search_events, [start_in, end_in, zone_in, kind_in], [message, table])  # ⑤ 조회 버튼을 누르면 네 조건을 함수에 넣고, 안내와 표를 화면에 채운다
 
 demo.launch()                                           # ⑤ 시험 출력이 끝난 뒤 화면을 켜서, 브라우저에서 기간·구역·유형으로 검색해 볼 수 있게 한다
+
+print("===========================================")
+# 교수님 정답코드
+
+import gradio as gr
+import pandas as pd
+import event_stats as es                               # 주어진 집계 함수 파일
+# 주어진 데이터 (작업장 이벤트 기록 117건)
+events = es.load_events("data/events.csv")
+zones = ["전체"] + sorted(events["구역"].unique())
+kinds = ["전체"] + sorted(events["유형"].unique())
+tests = [("2026-11-02", "2026-11-13", "전체", "전체"), ("2026-11-02", "2026-11-06", "A구역", "전체"),
+         ("2026-11-07", "2026-11-08", "전체", "전체"), ("2026-11-13", "2026-11-02", "전체", "전체"),
+         ("11월 2일", "2026-11-06", "전체", "전체")]
+COLUMNS = ["이벤트ID", "시각", "구역", "유형"]
+EMPTY = events.head(0)[COLUMNS]
+
+def search(start, end, zone, kind):
+    a = pd.to_datetime(start, errors="coerce")         # 날짜가 아니면 NaT
+    b = pd.to_datetime(end, errors="coerce")
+    if pd.isna(a) or pd.isna(b):
+        return "날짜를 2026-11-02처럼 적어 주세요", EMPTY
+    if a > b:
+        return "시작일이 종료일보다 늦습니다", EMPTY
+    part = es.filter_events(events, a, b, None if zone == "전체" else zone,
+                            None if kind == "전체" else kind)
+    return f"{len(part)}건", part[COLUMNS]
+
+first, last = f"{events['시각'].min():%Y-%m-%d}", f"{events['시각'].max():%Y-%m-%d}"
+with gr.Blocks(title="이벤트 검색") as demo:
+    gr.Markdown("# 이벤트 검색")
+    with gr.Row():                                     # 조건 네 개를 한 줄에
+        start = gr.DateTime(first, include_time=False, type="string", label="시작일")
+        end = gr.DateTime(last, include_time=False, type="string", label="종료일")
+        zone = gr.Dropdown(zones, value="전체", label="구역")
+        kind = gr.Dropdown(kinds, value="전체", label="유형")
+    button = gr.Button("조회", variant="primary")
+    message = gr.Textbox(label="조회 결과")
+    table = gr.Dataframe(interactive=False, max_height=400)
+    button.click(search, [start, end, zone, kind], [message, table])
+for t in tests:
+    print(" / ".join(t), "→", search(*t)[0])
+demo.launch()
